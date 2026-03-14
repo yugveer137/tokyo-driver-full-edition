@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tokyo Driver Full Edition</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="ui">
+    <div id="title-screen">
+      <h1>TOKYO DRIVER</h1>
+      <h2>FULL EDITION</h2>
+      <p class="subtitle">by Yugveer</p>
+      <button id="start-btn">START GAME</button>
+      <div id="controls-info">
+        <p>WASD or Arrow Keys to drive</p>
+        <p>Avoid traffic &bull; Collect stars</p>
+      </div>
+    </div>
+    <div id="hud" class="hidden">
+      <span id="score-display">SCORE: 0</span>
+      <span id="speed-display">SPEED: 0 km/h</span>
+      <span id="lives-display">LIVES: 3</span>
+    </div>
+    <div id="game-over-screen" class="hidden">
+      <h2>GAME OVER</h2>
+      <p id="final-score">SCORE: 0</p>
+      <button id="restart-btn">PLAY AGAIN</button>
+    </div>
+  </div>
+  <canvas id="gameCanvas"></canvas>
+  <script src="game.js"></script>
+</body>
+</html>
