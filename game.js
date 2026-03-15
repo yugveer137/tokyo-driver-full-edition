@@ -63,6 +63,19 @@ const CAR_DEFS = [
     // visual style: narrow agile car
     style: 'agile',
   },
+  {
+    name: 'RONIN',
+    color: '#ff9800',
+    accentColor: '#ffcc02',
+    glowColor: '#ff9800',
+    windshield: 'rgba(255,200,0,0.4)',
+    speedBonus: 0.7,
+    agilityBonus: 0.02,
+    width: PLAYER_WIDTH + 2,
+    height: PLAYER_HEIGHT - 2,
+    // visual style: tuner with rear spoiler
+    style: 'tuner',
+  },
 ];
 
 let selectedCarIndex = 0;
@@ -277,6 +290,22 @@ function drawCar(x, y, w, h, color, isPlayer = false, opts = {}) {
     ctx.closePath();
     ctx.fillStyle = color;
     ctx.fill();
+  } else if (style === 'tuner') {
+    // Low wide tuner body
+    const r = 5;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, r);
+    ctx.fillStyle = color;
+    ctx.fill();
+    // Rear spoiler wing
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(-w / 2 - 4, h / 2 - 14, w + 8, 5);
+    ctx.fillStyle = color;
+    ctx.fillRect(-w / 2 - 4, h / 2 - 18, 5, 8);
+    ctx.fillRect(w / 2 - 1, h / 2 - 18, 5, 8);
+    // Hood stripe
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(-5, -h / 2 + 6, 10, h * 0.45);
   } else {
     // Default sports
     const r = 6;
@@ -323,6 +352,15 @@ function drawCar(x, y, w, h, color, isPlayer = false, opts = {}) {
     ctx.lineTo(-w / 2, h / 2 - 6);
     ctx.lineTo(-w / 2, -h / 2 + 16);
     ctx.closePath();
+    ctx.stroke();
+  } else if (style === 'tuner') {
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, 5);
+    ctx.stroke();
+    // Spoiler glow
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 - 4, h / 2 - 11);
+    ctx.lineTo(w / 2 + 4, h / 2 - 11);
     ctx.stroke();
   } else {
     const r = style === 'muscle' ? 4 : 6;
@@ -637,6 +675,18 @@ function drawCarPreview(canvasEl, def) {
     c.closePath();
     c.fillStyle = def.color;
     c.fill();
+  } else if (def.style === 'tuner') {
+    c.beginPath();
+    c.roundRect(-w / 2, -h / 2, w, h, 5);
+    c.fillStyle = def.color;
+    c.fill();
+    c.fillStyle = 'rgba(0,0,0,0.55)';
+    c.fillRect(-w / 2 - 4, h / 2 - 14, w + 8, 5);
+    c.fillStyle = def.color;
+    c.fillRect(-w / 2 - 4, h / 2 - 18, 5, 8);
+    c.fillRect(w / 2 - 1, h / 2 - 18, 5, 8);
+    c.fillStyle = 'rgba(0,0,0,0.25)';
+    c.fillRect(-5, -h / 2 + 6, 10, h * 0.45);
   } else {
     c.beginPath();
     c.roundRect(-w / 2, -h / 2, w, h, 6);
@@ -666,6 +716,12 @@ function drawCarPreview(canvasEl, def) {
     c.lineTo(-w / 2, h / 2 - 6);
     c.lineTo(-w / 2, -h / 2 + 16);
     c.closePath();
+    c.stroke();
+  } else if (def.style === 'tuner') {
+    c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 5); c.stroke();
+    c.beginPath();
+    c.moveTo(-w / 2 - 4, h / 2 - 11);
+    c.lineTo(w / 2 + 4, h / 2 - 11);
     c.stroke();
   } else {
     const r = def.style === 'muscle' ? 4 : 6;
