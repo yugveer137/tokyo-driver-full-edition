@@ -109,6 +109,71 @@ button:hover {
 #speed-display { color: #00e5ff; text-shadow: 0 0 8px #00e5ff; }
 #lives-display { color: #ff3c3c; text-shadow: 0 0 8px #ff3c3c; }
 
+/* Car Select */
+#car-select-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.88);
+  pointer-events: all;
+}
+
+#car-select-screen h2 {
+  font-size: 36px;
+  letter-spacing: 8px;
+  color: #00e5ff;
+  text-shadow: 0 0 16px #00e5ff;
+  margin-bottom: 36px;
+}
+
+#car-options {
+  display: flex;
+  gap: 32px;
+  margin-bottom: 40px;
+}
+
+.car-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 2px solid #333;
+  padding: 18px 20px 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: rgba(255,255,255,0.03);
+  pointer-events: all;
+}
+
+.car-card:hover, .car-card.selected {
+  border-color: #00e5ff;
+  box-shadow: 0 0 18px #00e5ff66;
+  background: rgba(0,229,255,0.07);
+}
+
+.car-preview {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.car-name {
+  font-size: 15px;
+  letter-spacing: 4px;
+  color: #fff;
+  margin-bottom: 6px;
+}
+
+.car-stat {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #555;
+  white-space: nowrap;
+}
+
+.car-card.selected .car-name { color: #00e5ff; text-shadow: 0 0 8px #00e5ff; }
+.car-card.selected .car-stat { color: #aaa; }
+
 /* Game Over */
 #game-over-screen {
   display: flex;

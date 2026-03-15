@@ -22,8 +22,53 @@ const TRAFFIC_WIDTH = 42;
 const TRAFFIC_HEIGHT = 76;
 const STAR_RADIUS = 12;
 
+// ─── Car Definitions ─────────────────────────────────────────
+const CAR_DEFS = [
+  {
+    name: 'VIPER',
+    color: '#ff3c3c',
+    accentColor: '#ff8a80',
+    glowColor: '#ff3c3c',
+    windshield: 'rgba(0,229,255,0.6)',
+    speedBonus: 0,      // base speed multiplier added to gameSpeed
+    agilityBonus: 0,    // extra lane-snap factor
+    width: PLAYER_WIDTH,
+    height: PLAYER_HEIGHT,
+    // visual style: sleek sports car (default)
+    style: 'sports',
+  },
+  {
+    name: 'SHOGUN',
+    color: '#00e5ff',
+    accentColor: '#80d8ff',
+    glowColor: '#00e5ff',
+    windshield: 'rgba(255,60,60,0.5)',
+    speedBonus: 1.2,
+    agilityBonus: -0.03,
+    width: PLAYER_WIDTH + 4,
+    height: PLAYER_HEIGHT + 6,
+    // visual style: wide muscle car
+    style: 'muscle',
+  },
+  {
+    name: 'PHANTOM',
+    color: '#ce93d8',
+    accentColor: '#e040fb',
+    glowColor: '#e040fb',
+    windshield: 'rgba(255,255,100,0.45)',
+    speedBonus: -0.5,
+    agilityBonus: 0.06,
+    width: PLAYER_WIDTH - 4,
+    height: PLAYER_HEIGHT - 4,
+    // visual style: narrow agile car
+    style: 'agile',
+  },
+];
+
+let selectedCarIndex = 0;
+
 // ─── Game State ───────────────────────────────────────────────
-let state = 'title'; // 'title' | 'playing' | 'gameover'
+let state = 'title'; // 'title' | 'carselect' | 'playing' | 'gameover'
 let score = 0;
 let lives = 3;
 let gameSpeed = 4;
@@ -38,6 +83,11 @@ const player = {
   width: PLAYER_WIDTH,
   height: PLAYER_HEIGHT,
   color: '#ff3c3c',
+  glowColor: '#ff3c3c',
+  windshield: 'rgba(0,229,255,0.6)',
+  style: 'sports',
+  speedBonus: 0,
+  agilityBonus: 0,
   lane: 1,
   invincible: 0,
 };
@@ -59,6 +109,19 @@ window.addEventListener('keyup', e => { keys[e.key] = false; });
 function roadLeft() { return (canvas.width - ROAD_WIDTH) / 2; }
 function laneCenter(lane) { return roadLeft() + lane * LANE_WIDTH + LANE_WIDTH / 2; }
 
+// ─── Apply selected car to player ─────────────────────────────
+function applyCarDef() {
+  const def = CAR_DEFS[selectedCarIndex];
+  player.color = def.color;
+  player.glowColor = def.glowColor;
+  player.windshield = def.windshield;
+  player.style = def.style;
+  player.width = def.width;
+  player.height = def.height;
+  player.speedBonus = def.speedBonus;
+  player.agilityBonus = def.agilityBonus;
+}
+
 // ─── Initialise game ──────────────────────────────────────────
 function initGame() {
   score = 0;
@@ -68,6 +131,8 @@ function initGame() {
   trafficCars = [];
   stars = [];
   particles = [];
+
+  applyCarDef();
 
   player.x = laneCenter(1);
   player.y = canvas.height - 160;
@@ -179,29 +244,61 @@ function circleRect(cx, cy, cr, rx, ry, rw, rh) {
 }
 
 // ─── Draw helpers ─────────────────────────────────────────────
-function drawCar(x, y, w, h, color, isPlayer = false) {
-  const r = 6;
+function drawCar(x, y, w, h, color, isPlayer = false, opts = {}) {
+  const style = opts.style || 'sports';
+  const glowColor = opts.glowColor || color;
+  const windshield = opts.windshield || (isPlayer ? 'rgba(0,229,255,0.6)' : 'rgba(255,255,255,0.3)');
+
   ctx.save();
   ctx.translate(x, y);
 
-  // Body
-  ctx.beginPath();
-  ctx.roundRect(-w / 2, -h / 2, w, h, r);
-  ctx.fillStyle = color;
-  ctx.fill();
+  if (style === 'muscle') {
+    // Wider, blockier body with hood scoop
+    const r = 4;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, r);
+    ctx.fillStyle = color;
+    ctx.fill();
+    // Hood scoop
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(-6, -h / 2 + 10, 12, 18);
+    // Side vents
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(-w / 2 + 2, -10, 6, 20);
+    ctx.fillRect(w / 2 - 8, -10, 6, 20);
+  } else if (style === 'agile') {
+    // Narrow, wedge-shaped
+    ctx.beginPath();
+    ctx.moveTo(0, -h / 2);            // nose
+    ctx.lineTo(w / 2, -h / 2 + 16);
+    ctx.lineTo(w / 2, h / 2 - 6);
+    ctx.lineTo(-w / 2, h / 2 - 6);
+    ctx.lineTo(-w / 2, -h / 2 + 16);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  } else {
+    // Default sports
+    const r = 6;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, r);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
 
   // Windshield
-  ctx.fillStyle = isPlayer ? 'rgba(0,229,255,0.6)' : 'rgba(255,255,255,0.3)';
+  ctx.fillStyle = windshield;
   ctx.fillRect(-w / 2 + 6, isPlayer ? -h / 2 + 14 : -h / 2 + 8, w - 12, h * 0.28);
 
   // Headlights / taillights
   if (isPlayer) {
-    // Headlights (front = top since we face up)
     ctx.fillStyle = '#fffde7';
+    ctx.shadowColor = '#fffde7';
+    ctx.shadowBlur = 8;
     ctx.beginPath(); ctx.arc(-w / 2 + 7, -h / 2 + 6, 5, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(w / 2 - 7, -h / 2 + 6, 5, 0, Math.PI * 2); ctx.fill();
-    // Taillights
     ctx.fillStyle = '#ff1744';
+    ctx.shadowColor = '#ff1744';
     ctx.beginPath(); ctx.arc(-w / 2 + 7, h / 2 - 6, 4, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(w / 2 - 7, h / 2 - 6, 4, 0, Math.PI * 2); ctx.fill();
   } else {
@@ -214,13 +311,25 @@ function drawCar(x, y, w, h, color, isPlayer = false) {
   }
 
   // Neon underglow
-  ctx.shadowColor = color;
+  ctx.shadowColor = glowColor;
   ctx.shadowBlur = 16;
-  ctx.strokeStyle = color;
+  ctx.strokeStyle = glowColor;
   ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(-w / 2, -h / 2, w, h, r);
-  ctx.stroke();
+  if (style === 'agile') {
+    ctx.beginPath();
+    ctx.moveTo(0, -h / 2);
+    ctx.lineTo(w / 2, -h / 2 + 16);
+    ctx.lineTo(w / 2, h / 2 - 6);
+    ctx.lineTo(-w / 2, h / 2 - 6);
+    ctx.lineTo(-w / 2, -h / 2 + 16);
+    ctx.closePath();
+    ctx.stroke();
+  } else {
+    const r = style === 'muscle' ? 4 : 6;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, r);
+    ctx.stroke();
+  }
 
   ctx.restore();
 }
@@ -249,12 +358,12 @@ const MOVE_SPEED = 4;
 function update() {
   frameCount++;
 
-  // Speed ramp
-  gameSpeed = 4 + score / 300;
+  // Speed ramp (with car speed bonus)
+  gameSpeed = 4 + player.speedBonus + score / 300;
 
   // Player movement
   const targetX = laneCenter(player.lane);
-  player.x += (targetX - player.x) * 0.15;
+  player.x += (targetX - player.x) * (0.15 + player.agilityBonus);
 
   // Lane change input
   if ((keys['ArrowLeft'] || keys['a'] || keys['A']) && !keys._leftHeld) {
@@ -446,12 +555,13 @@ function draw() {
 
   // Player (blink when invincible)
   if (player.invincible <= 0 || Math.floor(player.invincible / 6) % 2 === 0) {
-    drawCar(player.x, player.y, player.width, player.height, player.color, true);
+    drawCar(player.x, player.y, player.width, player.height, player.color, true,
+      { style: player.style, glowColor: player.glowColor, windshield: player.windshield });
     // Speed lines behind player
     if (state === 'playing') {
       ctx.save();
       ctx.globalAlpha = 0.25;
-      ctx.strokeStyle = '#ff3c3c';
+      ctx.strokeStyle = player.glowColor;
       ctx.lineWidth = 2;
       for (let i = 0; i < 6; i++) {
         const ox = (i % 3 - 1) * 12;
@@ -484,7 +594,7 @@ function loop() {
   if (state === 'playing') {
     update();
     draw();
-  } else if (state === 'title' || state === 'gameover') {
+  } else if (state === 'title' || state === 'carselect' || state === 'gameover') {
     // Animate background only
     for (const line of roadLines) line.y = (line.y + 2) % (roadLines.length * 80);
     for (const b of buildings) {
@@ -496,19 +606,109 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
+// ─── Car Select Previews ──────────────────────────────────────
+function drawCarPreview(canvasEl, def) {
+  const c = canvasEl.getContext('2d');
+  c.clearRect(0, 0, canvasEl.width, canvasEl.height);
+  c.save();
+  c.translate(canvasEl.width / 2, canvasEl.height / 2);
+
+  const w = def.width;
+  const h = def.height;
+
+  if (def.style === 'muscle') {
+    const r = 4;
+    c.beginPath();
+    c.roundRect(-w / 2, -h / 2, w, h, r);
+    c.fillStyle = def.color;
+    c.fill();
+    c.fillStyle = 'rgba(0,0,0,0.4)';
+    c.fillRect(-6, -h / 2 + 10, 12, 18);
+    c.fillStyle = 'rgba(0,0,0,0.3)';
+    c.fillRect(-w / 2 + 2, -10, 6, 20);
+    c.fillRect(w / 2 - 8, -10, 6, 20);
+  } else if (def.style === 'agile') {
+    c.beginPath();
+    c.moveTo(0, -h / 2);
+    c.lineTo(w / 2, -h / 2 + 16);
+    c.lineTo(w / 2, h / 2 - 6);
+    c.lineTo(-w / 2, h / 2 - 6);
+    c.lineTo(-w / 2, -h / 2 + 16);
+    c.closePath();
+    c.fillStyle = def.color;
+    c.fill();
+  } else {
+    c.beginPath();
+    c.roundRect(-w / 2, -h / 2, w, h, 6);
+    c.fillStyle = def.color;
+    c.fill();
+  }
+
+  c.fillStyle = def.windshield;
+  c.fillRect(-w / 2 + 6, -h / 2 + 14, w - 12, h * 0.28);
+
+  c.fillStyle = '#fffde7';
+  c.beginPath(); c.arc(-w / 2 + 7, -h / 2 + 6, 4, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(w / 2 - 7, -h / 2 + 6, 4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#ff1744';
+  c.beginPath(); c.arc(-w / 2 + 7, h / 2 - 6, 3, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(w / 2 - 7, h / 2 - 6, 3, 0, Math.PI * 2); c.fill();
+
+  c.shadowColor = def.glowColor;
+  c.shadowBlur = 12;
+  c.strokeStyle = def.glowColor;
+  c.lineWidth = 1.5;
+  if (def.style === 'agile') {
+    c.beginPath();
+    c.moveTo(0, -h / 2);
+    c.lineTo(w / 2, -h / 2 + 16);
+    c.lineTo(w / 2, h / 2 - 6);
+    c.lineTo(-w / 2, h / 2 - 6);
+    c.lineTo(-w / 2, -h / 2 + 16);
+    c.closePath();
+    c.stroke();
+  } else {
+    const r = def.style === 'muscle' ? 4 : 6;
+    c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, r); c.stroke();
+  }
+
+  c.restore();
+}
+
+function renderCarPreviews() {
+  document.querySelectorAll('.car-preview').forEach((el, i) => {
+    drawCarPreview(el, CAR_DEFS[i]);
+  });
+}
+
 // ─── UI Events ────────────────────────────────────────────────
 document.getElementById('start-btn').addEventListener('click', () => {
+  state = 'carselect';
+  document.getElementById('title-screen').classList.add('hidden');
+  document.getElementById('car-select-screen').classList.remove('hidden');
+  renderCarPreviews();
+});
+
+document.querySelectorAll('.car-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.car-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedCarIndex = parseInt(card.dataset.index);
+  });
+});
+
+document.getElementById('confirm-car-btn').addEventListener('click', () => {
   initGame();
   state = 'playing';
-  document.getElementById('title-screen').classList.add('hidden');
+  document.getElementById('car-select-screen').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
 });
 
 document.getElementById('restart-btn').addEventListener('click', () => {
-  initGame();
-  state = 'playing';
+  state = 'carselect';
   document.getElementById('game-over-screen').classList.add('hidden');
-  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('car-select-screen').classList.remove('hidden');
+  renderCarPreviews();
 });
 
 // ─── Boot ─────────────────────────────────────────────────────
